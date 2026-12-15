@@ -1,15 +1,29 @@
 import { type CollectionEntry, getCollection } from "astro:content";
 import I18nKey from "@i18n/i18nKey";
+import { LANGS, type Lang } from "@i18n/langs";
 import { i18n } from "@i18n/translation";
-import { getCategoryUrl } from "@utils/url-utils.ts";
+import {
+	getCategoryUrl,
+	getPostUrlBySlug,
+	splitPostSlug,
+} from "@utils/url-utils.ts";
 
-// // Retrieve posts and sort them by publication date
-async function getRawSortedPosts() {
-	const allBlogPosts = await getCollection("posts", ({ data }) => {
+/** All published posts of every language (drafts are visible in dev only) */
+async function getAllPosts() {
+	return getCollection("posts", ({ data }) => {
 		return import.meta.env.PROD ? data.draft !== true : true;
 	});
+}
 
-	const sorted = allBlogPosts.sort((a, b) => {
+// Retrieve the posts of one language and sort them by publication date
+async function getRawSortedPosts(lang: Lang) {
+	const allBlogPosts = await getAllPosts();
+	// splitPostSlug throws for posts outside src/content/posts/<lang>/
+	const posts = allBlogPosts.filter(
+		(post) => splitPostSlug(post.slug).lang === lang,
+	);
+
+	const sorted = posts.sort((a, b) => {
 		const dateA = new Date(a.data.published);
 		const dateB = new Date(b.data.published);
 		return dateA > dateB ? -1 : 1;
@@ -17,8 +31,8 @@ async function getRawSortedPosts() {
 	return sorted;
 }
 
-export async function getSortedPosts() {
-	const sorted = await getRawSortedPosts();
+export async function getSortedPosts(lang: Lang) {
+	const sorted = await getRawSortedPosts(lang);
 
 	for (let i = 1; i < sorted.length; i++) {
 		sorted[i].data.nextSlug = sorted[i - 1].slug;
@@ -35,8 +49,8 @@ export type PostForList = {
 	slug: string;
 	data: CollectionEntry<"posts">["data"];
 };
-export async function getSortedPostsList(): Promise<PostForList[]> {
-	const sortedFullPosts = await getRawSortedPosts();
+export async function getSortedPostsList(lang: Lang): Promise<PostForList[]> {
+	const sortedFullPosts = await getRawSortedPosts(lang);
 
 	// delete post.body
 	const sortedPostsList = sortedFullPosts.map((post) => ({
@@ -46,15 +60,33 @@ export async function getSortedPostsList(): Promise<PostForList[]> {
 
 	return sortedPostsList;
 }
+
+/**
+ * URLs of every language version of a post, keyed by language.
+ * A language is present only when a published post with the same file name
+ * exists in that language folder.
+ */
+export async function getPostAlternates(
+	fullSlug: string,
+): Promise<Partial<Record<Lang, string>>> {
+	const { slug } = splitPostSlug(fullSlug);
+	const existing = new Set((await getAllPosts()).map((post) => post.slug));
+	const result: Partial<Record<Lang, string>> = {};
+	for (const l of LANGS) {
+		if (existing.has(`${l}/${slug}`)) {
+			result[l] = getPostUrlBySlug(`${l}/${slug}`);
+		}
+	}
+	return result;
+}
+
 export type Tag = {
 	name: string;
 	count: number;
 };
 
-export async function getTagList(): Promise<Tag[]> {
-	const allBlogPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
+export async function getTagList(lang: Lang): Promise<Tag[]> {
+	const allBlogPosts = await getRawSortedPosts(lang);
 
 	const countMap: { [key: string]: number } = {};
 	allBlogPosts.forEach((post: { data: { tags: string[] } }) => {
@@ -78,14 +110,12 @@ export type Category = {
 	url: string;
 };
 
-export async function getCategoryList(): Promise<Category[]> {
-	const allBlogPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
+export async function getCategoryList(lang: Lang): Promise<Category[]> {
+	const allBlogPosts = await getRawSortedPosts(lang);
 	const count: { [key: string]: number } = {};
 	allBlogPosts.forEach((post: { data: { category: string | null } }) => {
 		if (!post.data.category) {
-			const ucKey = i18n(I18nKey.uncategorized);
+			const ucKey = i18n(I18nKey.uncategorized, lang);
 			count[ucKey] = count[ucKey] ? count[ucKey] + 1 : 1;
 			return;
 		}
@@ -107,7 +137,7 @@ export async function getCategoryList(): Promise<Category[]> {
 		ret.push({
 			name: c,
 			count: count[c],
-			url: getCategoryUrl(c),
+			url: getCategoryUrl(c, lang),
 		});
 	}
 	return ret;

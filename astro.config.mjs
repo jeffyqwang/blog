@@ -24,11 +24,28 @@ import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
 
+// The public address of the site, used for canonical / hreflang / RSS / sitemap links.
+// SITE_URL wins when set; on Vercel it follows the project's production domain,
+// so binding a custom domain needs no code change.
+const site =
+	process.env.SITE_URL ||
+	(process.env.VERCEL_PROJECT_PRODUCTION_URL
+		? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+		: "http://localhost:4321");
+
 // https://astro.build/config
 export default defineConfig({
-	site: "https://fuwari.vercel.app/",
+	site,
 	base: "/",
 	trailingSlash: "always",
+	// zh is served at `/`, ja at `/ja/`. Keep in sync with src/i18n/langs.ts
+	i18n: {
+		locales: ["zh", "ja"],
+		defaultLocale: "zh",
+		routing: {
+			prefixDefaultLocale: false,
+		},
+	},
 	integrations: [
 		tailwind({
 			nesting: true,
@@ -100,7 +117,12 @@ export default defineConfig({
 			}
 		}),
         svelte(),
-		sitemap(),
+		sitemap({
+			i18n: {
+				defaultLocale: "zh",
+				locales: { zh: "zh-CN", ja: "ja" },
+			},
+		}),
 	],
 	markdown: {
 		remarkPlugins: [

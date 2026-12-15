@@ -13,25 +13,32 @@ import {
 	BANNER_HEIGHT_EXTEND,
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT,
 } from "../constants/constants";
+import type { Lang } from "../i18n/langs";
+import { getDefaultAlternates } from "../utils/url-utils";
 import Layout from "./Layout.astro";
 
 interface Props {
 	title?: string;
 	banner?: string;
 	description?: string;
-	lang?: string;
 	setOGTypeArticle?: boolean;
 	headings?: MarkdownHeading[];
+	/**
+	 * Paths of this page in each language it exists in (including itself).
+	 * Defaults to "the same path in every language"; posts pass their own.
+	 */
+	alternates?: Partial<Record<Lang, string>>;
 }
 
 const {
 	title,
 	banner,
 	description,
-	lang,
 	setOGTypeArticle,
 	headings = [],
 } = Astro.props;
+const alternates =
+	Astro.props.alternates ?? getDefaultAlternates(Astro.url.pathname);
 const hasBannerCredit =
 	siteConfig.banner.enable && siteConfig.banner.credit.enable;
 const hasBannerLink = !!siteConfig.banner.credit.url;
@@ -41,13 +48,13 @@ const mainPanelTop = siteConfig.banner.enable
 	: "5.5rem";
 ---
 
-<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle}>
+<Layout title={title} banner={banner} description={description} setOGTypeArticle={setOGTypeArticle} alternates={alternates}>
 
 <!-- Navbar -->
 <slot slot="head" name="head"></slot>
 <div id="top-row" class="z-50 pointer-events-none relative transition-all duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto" class:list={[""]}>
     <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition-all">
-        <Navbar></Navbar>
+        <Navbar alternates={alternates}></Navbar>
     </div>
 </div>
 
@@ -83,6 +90,7 @@ const mainPanelTop = siteConfig.banner.enable
             <SideBar class="mb-4 row-start-2 row-end-3 col-span-2 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[17.5rem] onload-animation" headings={headings}></SideBar>
 
             <main id="swup-container" class="transition-swup-fade col-span-2 lg:col-span-1 overflow-hidden">
+                <div id="lang-alternates" data-alternates={JSON.stringify(alternates)} hidden></div>
                 <div id="content-wrapper" class="onload-animation">
                     <!-- the overflow-hidden here prevent long text break the layout-->
                     <!-- make id different from windows.swup global property -->

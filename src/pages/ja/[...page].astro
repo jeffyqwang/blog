@@ -1,0 +1,16 @@
+---
+import type { GetStaticPaths } from "astro";
+import { PAGE_SIZE } from "../../constants/constants";
+import { getSortedPosts } from "../../utils/content-utils";
+import HomePage from "../[...page].astro";
+
+// Japanese home page: same page as `/`, listing only the posts in posts/ja/
+export const getStaticPaths = (async ({ paginate }) => {
+	const allBlogPosts = await getSortedPosts("ja");
+	return paginate(allBlogPosts, { pageSize: PAGE_SIZE });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+---
+
+<HomePage page={page} />

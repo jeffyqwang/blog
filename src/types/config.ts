@@ -1,20 +1,16 @@
 import type { AUTO_MODE, DARK_MODE, LIGHT_MODE } from "@constants/constants";
+import type { Lang } from "@i18n/langs";
+
+/** A text that is either the same in every language or written per language */
+export type LocalizedString = string | Record<Lang, string>;
+
+export function localize(value: LocalizedString, lang: Lang): string {
+	return typeof value === "string" ? value : value[lang];
+}
 
 export type SiteConfig = {
 	title: string;
-	subtitle: string;
-
-	lang:
-		| "en"
-		| "zh_CN"
-		| "zh_TW"
-		| "ja"
-		| "ko"
-		| "es"
-		| "th"
-		| "vi"
-		| "tr"
-		| "id";
+	subtitle: LocalizedString;
 
 	themeColor: {
 		hue: number;
@@ -63,7 +59,7 @@ export type NavBarConfig = {
 export type ProfileConfig = {
 	avatar?: string;
 	name: string;
-	bio?: string;
+	bio?: LocalizedString;
 	links: {
 		name: string;
 		url: string;

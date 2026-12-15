@@ -16,24 +16,58 @@ import {
 	PAGE_WIDTH,
 } from "../constants/constants";
 import { defaultFavicons } from "../constants/icon";
-import type { Favicon } from "../types/config";
-import { pathsEqual, url } from "../utils/url-utils";
+import {
+	DEFAULT_LANG,
+	HTML_LANG,
+	LANGS,
+	type Lang,
+	OG_LOCALE,
+	resolveLang,
+} from "../i18n/langs";
+import { type Favicon, localize } from "../types/config";
+import { isHomePath, localizedUrl, url } from "../utils/url-utils";
 import "katex/dist/katex.css";
 
 interface Props {
 	title?: string;
 	banner?: string;
 	description?: string;
-	lang?: string;
 	setOGTypeArticle?: boolean;
+	/** Paths of this page in each language it exists in (including itself) */
+	alternates?: Partial<Record<Lang, string>>;
 }
 
-let { title, banner, description, lang, setOGTypeArticle } = Astro.props;
+let {
+	title,
+	banner,
+	description,
+	setOGTypeArticle,
+	alternates = {},
+} = Astro.props;
+
+// The language of a page comes from its URL: `/` is zh, `/ja/` is ja
+const lang = resolveLang(Astro.currentLocale);
+const siteLang = HTML_LANG[lang];
+const subtitle = localize(siteConfig.subtitle, lang);
+
+const absolute = (path: string) => new URL(path, Astro.site).href;
+const canonicalUrl = absolute(Astro.url.pathname);
+// hreflang is only declared when the page exists in more than one language
+const availableLangs = LANGS.filter((l) => alternates[l]);
+const hreflangLinks =
+	availableLangs.length > 1
+		? availableLangs.map((l) => ({
+				hreflang: HTML_LANG[l],
+				href: absolute(alternates[l] as string),
+			}))
+		: [];
+const xDefault = alternates[DEFAULT_LANG];
+const rssUrl = absolute(localizedUrl("/rss.xml", lang));
 
 // apply a class to the body element to decide the height of the banner, only used for initial page load
 // Swup can update the body for each page visit, but it's after the page transition, causing a delay for banner height change
 // so use Swup hooks instead to change the height immediately when a link is clicked
-const isHomePage = pathsEqual(Astro.url.pathname, url("/"));
+const isHomePage = isHomePath(Astro.url.pathname);
 
 // defines global css variables
 // why doing this in Layout instead of GlobalStyles: https://github.com/withastro/astro/issues/6728#issuecomment-1502203757
@@ -51,17 +85,11 @@ let pageTitle: string;
 if (title) {
 	pageTitle = `${title} - ${siteConfig.title}`;
 } else {
-	pageTitle = `${siteConfig.title} - ${siteConfig.subtitle}`;
+	pageTitle = `${siteConfig.title} - ${subtitle}`;
 }
 
 const favicons: Favicon[] =
 	siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFavicons;
-
-// const siteLang = siteConfig.lang.replace('_', '-')
-if (!lang) {
-	lang = `${siteConfig.lang}`;
-}
-const siteLang = lang.replace("_", "-");
 
 const bannerOffsetByPosition = {
 	top: `${BANNER_HEIGHT_EXTEND}vh`,
@@ -84,7 +112,16 @@ const bannerOffset =
 		<meta name="description" content={description || pageTitle}>
 		<meta name="author" content={profileConfig.name}>
 
+		<link rel="canonical" href={canonicalUrl}>
+		{hreflangLinks.map((l) => (
+			<link rel="alternate" hreflang={l.hreflang} href={l.href}>
+		))}
+		{hreflangLinks.length > 0 && xDefault && (
+			<link rel="alternate" hreflang="x-default" href={absolute(xDefault)}>
+		)}
+
 		<meta property="og:site_name" content={siteConfig.title}>
+		<meta property="og:locale" content={OG_LOCALE[lang]}>
 		<meta property="og:url" content={Astro.url}>
 		<meta property="og:title" content={pageTitle}>
 		<meta property="og:description" content={description || pageTitle}>
@@ -145,7 +182,7 @@ const bannerOffset =
 
 		<slot name="head"></slot>
 
-		<link rel="alternate" type="application/rss+xml" title={profileConfig.name} href={`${Astro.site}rss.xml`}/>
+		<link rel="alternate" type="application/rss+xml" title={siteConfig.title} href={rssUrl}/>
 
 	</head>
 	<body class=" min-h-screen transition " class:list={[{"lg:is-home": isHomePage, "enable-banner": enableBanner}]}
@@ -203,7 +240,7 @@ import {
 	// ClickScrollPlugin
 } from 'overlayscrollbars';
 import {getHue, getStoredTheme, setHue, setTheme} from "../utils/setting-utils";
-import {pathsEqual, url} from "../utils/url-utils";
+import {isHomePath} from "../utils/url-utils";
 import {
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_HOME,
@@ -408,7 +445,7 @@ const setup = () => {
 	window.swup.hooks.on('visit:start', (visit: {to: {url: string}}) => {
 		// change banner height immediately when a link is clicked
 		const bodyElement = document.querySelector('body')
-		if (pathsEqual(visit.to.url, url('/'))) {
+		if (isHomePath(visit.to.url)) {
 			bodyElement!.classList.add('lg:is-home');
 		} else {
 			bodyElement!.classList.remove('lg:is-home');

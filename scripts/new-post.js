@@ -1,7 +1,12 @@
-/* This is a script to create a new post markdown file with front-matter */
+/* Create a new post markdown file with front-matter.
+ * Usage: pnpm new-post <zh|ja> <filename>
+ * The same filename under zh/ and ja/ means "the same post in two languages".
+ */
 
 import fs from "fs"
 import path from "path"
+
+const LANGS = ["zh", "ja"]
 
 function getDate() {
   const today = new Date()
@@ -14,13 +19,14 @@ function getDate() {
 
 const args = process.argv.slice(2)
 
-if (args.length === 0) {
-  console.error(`Error: No filename argument provided
-Usage: npm run new-post -- <filename>`)
+if (args.length < 2 || !LANGS.includes(args[0])) {
+  console.error(`Error: language and filename are required
+Usage: pnpm new-post <${LANGS.join("|")}> <filename>`)
   process.exit(1) // Terminate the script and return error code 1
 }
 
-let fileName = args[0]
+const lang = args[0]
+let fileName = args[1]
 
 // Add .md extension if not present
 const fileExtensionRegex = /\.(md|mdx)$/i
@@ -28,7 +34,7 @@ if (!fileExtensionRegex.test(fileName)) {
   fileName += ".md"
 }
 
-const targetDir = "./src/content/posts/"
+const targetDir = path.join("./src/content/posts/", lang)
 const fullPath = path.join(targetDir, fileName)
 
 if (fs.existsSync(fullPath)) {
@@ -43,17 +49,16 @@ if (!fs.existsSync(dirPath)) {
 }
 
 const content = `---
-title: ${args[0]}
+title: ${args[1]}
 published: ${getDate()}
 description: ''
 image: ''
 tags: []
 category: ''
 draft: false 
-lang: ''
 ---
 `
 
-fs.writeFileSync(path.join(targetDir, fileName), content)
+fs.writeFileSync(fullPath, content)
 
 console.log(`Post ${fullPath} created`)

@@ -1,7 +1,8 @@
 ---
 import type { Page } from "astro";
 import { Icon } from "astro-icon/components";
-import { url } from "../../utils/url-utils";
+import { resolveLang } from "../../i18n/langs";
+import { localizedUrl } from "../../utils/url-utils";
 
 interface Props {
 	page: Page;
@@ -14,6 +15,7 @@ const { page, style } = Astro.props;
 const HIDDEN = -1;
 
 const className = Astro.props.class;
+const lang = resolveLang(Astro.currentLocale);
 
 const ADJ_DIST = 2;
 const VISIBLE = ADJ_DIST * 2 + 1;
@@ -69,7 +71,7 @@ const getPageUrl = (p: number) => {
                 >
                     {p}
                 </div>
-            return <a href={url(getPageUrl(p))} aria-label={`Page ${p}`}
+            return <a href={localizedUrl(getPageUrl(p), lang)} aria-label={`Page ${p}`}
                 class="btn-card w-11 h-11 rounded-lg overflow-hidden active:scale-[0.85]"
             >{p}</a>
         })}
