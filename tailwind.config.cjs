@@ -7,6 +7,14 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: ["Roboto", "sans-serif", ...defaultTheme.fontFamily.sans],
+        display: ["Rajdhani", "Roboto", "sans-serif"],
+      },
+      // P3R: hard, cut corners instead of Fuwari's soft ones
+      borderRadius: {
+        md: "2px",
+        lg: "3px",
+        xl: "4px",
+        "2xl": "4px",
       },
     },
   },

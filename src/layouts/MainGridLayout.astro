@@ -58,6 +58,12 @@ const mainPanelTop = siteConfig.banner.enable
     </div>
 </div>
 
+<!-- P3R night-blue: the slanted band across the top of every page -->
+<div aria-hidden="true" class="absolute top-0 left-0 w-full h-[36rem] overflow-hidden pointer-events-none z-0">
+    <div class="absolute -left-[10%] w-[120%] top-[9rem] h-[19rem] bg-[var(--p3-band)] -skew-y-[5deg] origin-top-left"></div>
+    <div class="absolute -left-[10%] w-[120%] top-[28rem] h-1.5 bg-[var(--p3-accent)] -skew-y-[5deg] origin-top-left"></div>
+</div>
+
 <!-- Banner -->
 {siteConfig.banner.enable && <div id="banner-wrapper" class={`absolute z-10 w-full transition duration-700 overflow-hidden`} style={`top: -${BANNER_HEIGHT_EXTEND}vh`}>
     <ImageWrapper id="banner" alt="Banner image of the blog" class:list={["object-cover h-full transition duration-700 opacity-0 scale-105"]}

@@ -5,7 +5,6 @@ import { getLinkPresets } from "../constants/link-presets";
 import { HTML_LANG, LANG_LABEL, otherLangs, resolveLang } from "../i18n/langs";
 import { LinkPreset, type NavBarLink } from "../types/config";
 import { localizedUrl, url } from "../utils/url-utils";
-import LightDarkSwitch from "./LightDarkSwitch.svelte";
 import Search from "./Search.svelte";
 import DisplaySettings from "./widget/DisplaySettings.svelte";
 import NavMenuPanel from "./widget/NavMenuPanel.astro";
@@ -44,12 +43,11 @@ let links: NavBarLink[] = navBarConfig.links.map(
     <div class="absolute h-8 left-0 right-0 -top-8 bg-[var(--card-bg)] transition"></div> <!-- used for onload animation -->
     <div class:list={[
         className,
-        "card-base !overflow-visible max-w-[var(--page-width)] h-[4.5rem] !rounded-t-none mx-auto flex items-center justify-between px-4"]}>
-        <a href={localizedUrl('/', lang)} class="btn-plain scale-animation rounded-lg h-[3.25rem] px-5 font-bold active:scale-95">
-            <div class="flex flex-row text-[var(--primary)] items-center text-md">
-                <Icon name="material-symbols:home-outline-rounded" class="text-[1.75rem] mb-1 mr-2" />
+        "card-base !overflow-visible max-w-[var(--page-width)] h-[4.5rem] !rounded-t-none mx-auto flex items-center justify-between px-4 border-b-2 border-[var(--p3-accent)]"]}>
+        <a href={localizedUrl('/', lang)} class="h-[3.25rem] px-2 flex items-center transition active:scale-95 group">
+            <span class="block -skew-x-12 bg-[var(--p3-accent)] group-hover:bg-white text-white group-hover:text-[#040a18] transition font-display font-bold text-2xl tracking-[0.15em] px-5 py-0.5">
                 {siteConfig.title}
-            </div>
+            </span>
         </a>
         <div class="hidden md:flex">
             {links.map((l) => {
@@ -71,11 +69,10 @@ let links: NavBarLink[] = navBarConfig.links.map(
                         <Icon name="material-symbols:palette-outline" class="text-[1.25rem]"></Icon>
                     </button>
             )}
-            <LightDarkSwitch client:only="svelte"></LightDarkSwitch>
             {langSwitches.map((s) => (
                     <a href={s.href} data-lang-switch={s.lang} data-lang-home={s.home} data-no-swup hreflang={s.htmlLang} lang={s.htmlLang}
                        aria-label={s.label} title={s.label}
-                       class="btn-plain scale-animation rounded-lg h-11 px-3 font-bold active:scale-90 flex items-center gap-1">
+                       class="btn-plain h-9 px-3 ml-1 font-bold active:scale-90 flex items-center gap-1 -skew-x-12 border-2 border-[var(--primary)] !text-[var(--primary)] hover:!bg-[var(--primary)] hover:!text-[#040a18]">
                         <Icon name="material-symbols:translate" class="text-[1.25rem]"></Icon>
                         <span class="hidden md:inline text-sm">{s.label}</span>
                     </a>

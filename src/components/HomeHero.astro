@@ -1,0 +1,93 @@
+---
+import { siteConfig } from "../config";
+import I18nKey from "../i18n/i18nKey";
+import { type Lang, resolveLang } from "../i18n/langs";
+import { i18n } from "../i18n/translation";
+import { localize } from "../types/config";
+import { localizedUrl } from "../utils/url-utils";
+
+const lang = resolveLang(Astro.currentLocale);
+
+// Time of day the way the P3R calendar names it. 0:00-0:59 is the Dark Hour.
+// Order: dark hour, late night, early morning, morning, lunch, afternoon, after school, evening
+const PHASES: Record<Lang, string[]> = {
+	zh: ["影时间", "深夜", "清晨", "上午", "午休", "下午", "放学后", "夜晚"],
+	ja: ["影時間", "深夜", "早朝", "午前", "昼休み", "午後", "放課後", "夜"],
+};
+---
+<section class="onload-animation relative flex flex-wrap items-center gap-x-12 gap-y-8 px-4 md:px-2 pt-4 pb-10">
+    <!-- The date, weekday, time of day and moon are the visitor's own, filled in by the script below -->
+    <p3-calendar data-phases={JSON.stringify(PHASES[lang])} class="flex flex-col gap-3 shrink-0">
+        <div class="flex items-end gap-3">
+            <span data-date class="font-display font-bold italic text-[5.5rem] md:text-[7.5rem] leading-[0.85] tracking-tight text-white">--/--</span>
+            <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" class="mb-2">
+                <defs><clipPath id="p3-moon-clip"><circle cx="20" cy="20" r="16"></circle></clipPath></defs>
+                <circle cx="20" cy="20" r="16" fill="var(--p3-yellow)"></circle>
+                <circle data-moon-shadow cx="20" cy="20" r="16" fill="var(--p3-band)" clip-path="url(#p3-moon-clip)"></circle>
+            </svg>
+        </div>
+        <div class="flex gap-2.5">
+            <span data-weekday class="-skew-x-12 bg-[var(--primary)] text-[#040a18] font-black px-4 py-0.5 text-lg">-</span>
+            <span data-phase class="-skew-x-12 bg-white text-[var(--p3-band)] font-black px-4 py-0.5 text-lg">-</span>
+        </div>
+    </p3-calendar>
+
+    <div class="flex-1 min-w-[16rem] flex flex-col gap-4">
+        <h1 class="font-display font-bold text-5xl md:text-6xl tracking-wide text-white">{siteConfig.title}</h1>
+        <p class="text-lg text-[#c3d6f5]">{localize(siteConfig.subtitle, lang)}</p>
+        <div class="flex flex-wrap gap-4 mt-1">
+            <a href="#post-list" class="-skew-x-12 bg-white text-[#040a18] font-black px-6 py-2.5 hover:bg-[var(--primary)] transition">
+                {i18n(I18nKey.recentPosts, lang)} ↓
+            </a>
+            <a href={localizedUrl("/rss.xml", lang)} class="-skew-x-12 border-2 border-white text-white font-bold px-5 py-2 hover:bg-white hover:text-[#040a18] transition">
+                RSS
+            </a>
+        </div>
+    </div>
+</section>
+
+<script>
+const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+const SYNODIC_MONTH = 29.530588853;
+// A known new moon: 2000-01-06 18:14 UTC
+const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
+
+function phaseIndex(hour: number): number {
+	if (hour === 0) return 0;
+	if (hour < 5) return 1;
+	if (hour < 7) return 2;
+	if (hour < 12) return 3;
+	if (hour < 13) return 4;
+	if (hour < 15) return 5;
+	if (hour < 18) return 6;
+	return 7;
+}
+
+// Runs every time Swup puts the home page back into the document
+class P3Calendar extends HTMLElement {
+	connectedCallback() {
+		const now = new Date();
+		const phases: string[] = JSON.parse(this.dataset.phases || "[]");
+		const mm = String(now.getMonth() + 1).padStart(2, "0");
+		const dd = String(now.getDate()).padStart(2, "0");
+		const set = (sel: string, text: string) => {
+			const el = this.querySelector(sel);
+			if (el) el.textContent = text;
+		};
+		set("[data-date]", `${mm}/${dd}`);
+		set("[data-weekday]", WEEKDAYS[now.getDay()]);
+		set("[data-phase]", phases[phaseIndex(now.getHours())] ?? "");
+
+		// Moon: slide the shadow off the disc as the moon fills (right side lit while waxing)
+		const days = (now.getTime() - NEW_MOON) / 86400000;
+		const p = (((days % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH) / SYNODIC_MONTH;
+		const lit = (1 - Math.cos(2 * Math.PI * p)) / 2;
+		const shadow = this.querySelector("[data-moon-shadow]");
+		shadow?.setAttribute("cx", String(20 + (p < 0.5 ? -1 : 1) * 32 * lit));
+	}
+}
+
+if (!customElements.get("p3-calendar")) {
+	customElements.define("p3-calendar", P3Calendar);
+}
+</script>

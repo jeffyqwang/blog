@@ -23,7 +23,7 @@ const lang = resolveLang(Astro.currentLocale);
     </a>
     <div class="px-2">
         <div class="font-bold text-xl text-center mb-1 dark:text-neutral-50 transition">{config.name}</div>
-        <div class="h-1 w-5 bg-[var(--primary)] mx-auto rounded-full mb-2 transition"></div>
+        <div class="h-1 w-8 bg-[var(--p3-accent)] -skew-x-12 mx-auto mb-2 transition"></div>
         <div class="text-center text-neutral-400 mb-2.5 transition">{config.bio && localize(config.bio, lang)}</div>
         <div class="flex flex-wrap gap-2 justify-center mb-1">
             {config.links.length > 1 && config.links.map(item =>

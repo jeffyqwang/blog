@@ -14,8 +14,8 @@ export const siteConfig: SiteConfig = {
 	subtitle: { zh: "博客", ja: "ブログ" },
 	// The site language is not configured here: `/` is zh, `/ja/` is ja (see src/i18n/langs.ts)
 	themeColor: {
-		hue: 250, // Default hue for the theme color, from 0 to 360. e.g. red: 0, teal: 200, cyan: 250, pink: 345
-		fixed: false, // Hide the theme color picker for visitors
+		hue: 230, // Default hue for the theme color, from 0 to 360. e.g. red: 0, teal: 200, cyan: 250, pink: 345
+		fixed: true, // Hide the theme color picker for visitors
 	},
 	banner: {
 		enable: false,
