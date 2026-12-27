@@ -8,10 +8,9 @@ import type {
 import { LinkPreset } from "./types/config";
 
 export const siteConfig: SiteConfig = {
-	// TODO(jeff): site name and subtitle are placeholders
-	title: "jeffyqwang",
+	title: "Pause Menu",
 	// Texts that differ by language are written as { zh, ja }
-	subtitle: { zh: "博客", ja: "ブログ" },
+	subtitle: { zh: "按下暂停，写点东西", ja: "一時停止して、書く" },
 	// The site language is not configured here: `/` is zh, `/ja/` is ja (see src/i18n/langs.ts)
 	themeColor: {
 		hue: 230, // Default hue for the theme color, from 0 to 360. e.g. red: 0, teal: 200, cyan: 250, pink: 345
@@ -55,10 +54,12 @@ export const navBarConfig: NavBarConfig = {
 };
 
 export const profileConfig: ProfileConfig = {
-	// TODO(jeff): avatar, name and bio are placeholders
 	avatar: "https://avatars.githubusercontent.com/u/44120031?v=4", // Relative to the /src directory. Relative to the /public directory if it starts with '/'. Can also be a URL
 	name: "jeffyqwang",
-	bio: { zh: "站点建设中", ja: "準備中" },
+	bio: {
+		zh: "在东京的前端工程师。主要写 TypeScript 和 React，也做些解决自己麻烦的小工具。",
+		ja: "東京のフロントエンドエンジニア。TypeScript と React が中心。困りごとを片づける小さなツールも作っています。",
+	},
 	links: [
 		{
 			name: "GitHub",
